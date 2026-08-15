@@ -1,0 +1,184 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(uuid())
+  email         String    @unique
+  password      String
+  firstName     String
+  lastName      String
+  phone         String    @unique
+  role          String    @default("customer") // "customer", "courier", "admin", "blocked"
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime? @updatedAt
+  profilePhoto  String?
+  cniUrl        String?
+  selfieUrl     String?
+  isVerified    Boolean   @default(false)
+  courierStatus String?   @default("pending") // "pending", "approved", "rejected"
+
+  // Relation 1-1 avec Vehicle (optionnelle)
+  vehicle Vehicle?
+
+  packages       Package[]
+  notifications  Notification[]
+  activityEvents ActivityEvent[]
+  addresses      Address[]
+  chatMessages   ChatMessage[]
+}
+
+model Package {
+  id              String           @id @default(uuid())
+  trackingNumber  String           @unique
+  senderId        String
+  sender          User             @relation(fields: [senderId], references: [id])
+  packageTypeId   String
+  packageType     PackageType      @relation(fields: [packageTypeId], references: [id])
+  recipientName   String
+  recipientPhone  String
+  recipientCity   String
+  originCity      String
+  destinationCity String
+  weight          Float
+  price           Float
+  status          String           @default("pending")
+  contentDesc     String?
+  photoUrl        String?
+  shareToken      String?          @unique
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  locationUpdates LocationUpdate[]
+  trackingEvents  TrackingEvent[]
+  chatMessages    ChatMessage[]
+  packageShare    PackageShare?
+}
+
+model PackageType {
+  id           String        @id @default(uuid())
+  name         String
+  slug         String        @unique
+  description  String?
+  icon         String?
+  imageUrl     String?
+  priceFactor  Float         @default(1.0)
+  isActive     Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  packages     Package[]
+  pricingRules PricingRule[]
+}
+
+model PricingRule {
+  id              String       @id @default(uuid())
+  originCity      String
+  destinationCity String
+  basePrice       Float        @default(0)
+  pricePerKg      Float        @default(0)
+  packageTypeId   String?
+  packageType     PackageType? @relation(fields: [packageTypeId], references: [id])
+  isActive        Boolean      @default(true)
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+}
+
+model LocationUpdate {
+  id        String   @id @default(uuid())
+  packageId String
+  package   Package  @relation(fields: [packageId], references: [id])
+  latitude  Float
+  longitude Float
+  createdAt DateTime @default(now())
+}
+
+model ActivityEvent {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  type      String
+  title     String
+  message   String
+  link      String?
+  createdAt DateTime @default(now())
+}
+
+model Address {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  label     String?
+  name      String
+  phone     String
+  city      String
+  address   String
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  title     String
+  message   String
+  link      String?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model ChatMessage {
+  id        String   @id @default(uuid())
+  packageId String
+  package   Package  @relation(fields: [packageId], references: [id])
+  senderId  String
+  sender    User     @relation(fields: [senderId], references: [id])
+  message   String
+  createdAt DateTime @default(now())
+}
+
+model TrackingEvent {
+  id          String   @id @default(uuid())
+  packageId   String
+  package     Package  @relation(fields: [packageId], references: [id])
+  status      String
+  description String
+  photoUrl    String?
+  signature   String?
+  createdAt   DateTime @default(now())
+}
+
+model PackageShare {
+  id         String   @id @default(uuid())
+  packageId  String   @unique
+  package    Package  @relation(fields: [packageId], references: [id])
+  shareToken String   @unique
+  createdAt  DateTime @default(now())
+}
+
+model Vehicle {
+  id     String @id @default(uuid())
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id])
+
+  vehicleType  String? // Moto, Voiture, Camion...
+  vehiclePlate String? // Plaque d'immatriculation
+  brand        String? // Marque
+  model        String? // Modèle
+  year         Int? // Année
+
+  exteriorPhotoUrl String? // Photo extérieure
+  interiorPhotoUrl String? // Photo intérieure
+
+  registrationDocUrl String? // Carte grise
+  insuranceDocUrl    String? // Assurance
+  technicalVisitUrl  String? // Visite technique
+  driverLicenseUrl   String? // Permis de conduire
+
+  status    String   @default("pending") // pending, approved, rejected
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

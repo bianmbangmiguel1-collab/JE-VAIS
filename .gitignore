@@ -1,0 +1,12 @@
+﻿node_modules/
+.next/
+.env
+.env.local
+.env.development
+.env.production
+*.sqlite
+*.sqlite3
+database.sqlite
+dist/
+build/
+coverage/
